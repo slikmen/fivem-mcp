@@ -43,6 +43,25 @@ async function withConnection<T>(
   }
 }
 
+/** Replay a dump that carries its own DROP TABLE lines, as mysqldump writes by default. */
+export async function restoreDump(config: Config, dump: string): Promise<void> {
+  if (!config.dbUrl || !config.dbWrite) {
+    throw new Error("resetting the database needs FIVEM_DB_URL and FIVEM_DB_WRITE=true");
+  }
+  const database = new URL(config.dbUrl).pathname.slice(1);
+  if (!/test|qa/i.test(database)) {
+    throw new Error(
+      `refusing to overwrite database '${database}': its name must contain 'test' or 'qa'`,
+    );
+  }
+  const connection = await mysql.createConnection({ uri: config.dbUrl, multipleStatements: true });
+  try {
+    await connection.query(dump);
+  } finally {
+    await connection.end();
+  }
+}
+
 export function registerDbTools(server: McpServer, { config }: ToolContext): void {
   defineTool(
     server,

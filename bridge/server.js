@@ -155,6 +155,11 @@ const SERVER_OPS = {
     return out;
   },
 
+  resource_state(req) {
+    if (typeof req.resource !== "string") throw new Error("resource_state needs string 'resource'");
+    return GetResourceState(req.resource);
+  },
+
   call_export(req) {
     if (typeof req.resource !== "string" || typeof req.method !== "string") {
       throw new Error("call_export needs string 'resource' and 'method'");

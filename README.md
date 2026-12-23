@@ -148,7 +148,7 @@ claude mcp add fivem -- node ./dist/index.js        # points at your working cop
 | `mouse_move` / `click` / `scroll` | Relative moves drive the camera; absolute coordinates position the cursor for NUI. |
 | `wait` | Pause between actions (loading screens, walk cycles). |
 | `read_client_log` | The newest `CitizenFX_log_*.log` from the FiveM install. |
-| `bridge` | Invoke the `mcpb` bridge resource: `ping`, `players`, `poll`, `call_export`, `trigger_event` (server half) and `ping`, `position`, `teleport`, `freeze`, `call_native`, `send_nui`, `nui_callback` (client half). `op` is validated against the chosen target. |
+| `bridge` | Invoke the `mcpb` bridge resource: `ping`, `players`, `poll`, `resource_state`, `call_export`, `trigger_event` (server half) and `ping`, `position`, `teleport`, `freeze`, `call_native`, `send_nui`, `nui_callback` (client half). `op` is validated against the chosen target. |
 | `nui_read` | Visible text and clickable labels of a resource's NUI page, over the client's local NUI devtools. No pixels, no cooperation from that resource. |
 | `nui_click` | Click one visible NUI element by its label or a CSS selector; fails with the list of clickable labels when it is not there. |
 | `db_query` | One reading statement on `FIVEM_DB_URL`; writes are refused. |
@@ -165,6 +165,9 @@ node dist/qa/cli.js examples/loot-chest/scenario.json --out qa-report   # one fi
 node dist/qa/cli.js qa/ --launch                                       # a folder; starts FiveM if nobody is online
 ```
 
+`--reset-db dump.sql` puts the test database back first (only when its name contains `test` or
+`qa`). `--restart my-resource` restarts that resource first and fails when it does not load cleanly.
+
 It writes `report.html`, `result.json` and the screenshots, and exits 0 (all passed),
 1 (a scenario failed) or 2 (it could not run). It reads the same `FIVEM_*` variables as the
 MCP server and must run on the machine with the game.
@@ -179,6 +182,8 @@ MCP server and must run on the machine with the game.
 
 [`examples/loot-chest`](examples/loot-chest) is a small feature with its scenario. Copy the
 folder into the **test** server's resources and `ensure loot-chest` to try the whole loop.
+For coding agents, [`skills/fivem-qa`](skills/fivem-qa/SKILL.md) holds a skill and one script
+for build, reset, restart and test. Copy it into a feature repo's `.claude/skills/`.
 `tests/qa-e2e.test.ts` replays that scenario against a simulated game with a real Chromium page.
 
 ## Prompts

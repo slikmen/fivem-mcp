@@ -194,7 +194,7 @@ falls back to the log tail, and says so when no log is configured.
   `identifiers:true`. BigInt values serialise as strings.
 * Results: `{ ok: true, data }` / `{ ok: false, error }`; every failure — export throw,
   native missing, unknown op — arrives as `ok:false`, never as a broken line.
-* Server ops: `ping`, `players`, `poll`, `call_export`, `trigger_event`.
+* Server ops: `ping`, `players`, `poll`, `resource_state`, `call_export`, `trigger_event`.
   Client ops: `ping`, `position`, `teleport`, `freeze`, `call_native`, `send_nui`,
   `nui_callback` (POSTs `https://<resource>/<endpoint>` — the exact URL the NUI fetch uses,
   so a screen's callback can be exercised without a browser).

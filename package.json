@@ -34,6 +34,7 @@
     "!dist/.tsbuildinfo",
     "bridge",
     "server.json",
+    "skills",
     "examples",
     "docs/protocol.md",
     "CHANGELOG.md"

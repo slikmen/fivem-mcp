@@ -85,7 +85,8 @@
           "exports",
           "source",
           "HasCollisionLoadedAroundEntity",
-          "RequestCollisionAtCoord"
+          "RequestCollisionAtCoord",
+          "GetResourceState"
         ]
       }
     },

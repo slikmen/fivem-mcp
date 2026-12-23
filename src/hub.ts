@@ -205,13 +205,14 @@ export class Hub {
     // Arm the legacy tailer BEFORE dispatching — an answer landing between the
     // dispatch and the poll-unknown verdict must not be missed. Once a bridge has
     // answered a poll, the tailer is never armed again (no idle file polling).
+    const stopLegacy = new AbortController();
     const legacyWait =
       target === "client" && this.serverLog && this.bridgeSupportsPoll !== true
         ? this.serverLog
             .waitFor(`MCP_RESULT ${id}`, {
               timeoutMs: timeoutMs + DEFAULTS.bridgeLegacySlackMs,
               pollMs: DEFAULTS.logPollMs,
-              signal,
+              signal: signal ? AbortSignal.any([signal, stopLegacy.signal]) : stopLegacy.signal,
             })
             .catch(() => null)
         : null;
@@ -220,6 +221,7 @@ export class Hub {
       buildCommandLine(id, target, src, this.withToken({ op, ...extra })),
     );
     if (looksLikeMissingResource(reply)) {
+      stopLegacy.abort();
       throw new Error(
         "mcpb is not installed — copy the bridge/ folder from fivem-mcp into the server's resources and add `ensure mcpb`; then set mcpb_enabled true (dev servers only)",
       );
@@ -259,6 +261,7 @@ export class Hub {
         break;
       }
       this.bridgeSupportsPoll = true;
+      stopLegacy.abort(); // left running, its timer keeps a finished process alive
       let mine: BridgeResult | null = null;
       const now = Date.now();
       for (const entry of poll.entries) {

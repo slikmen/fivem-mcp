@@ -6,8 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The first client bridge call no longer leaves a log tailer running, which kept a finished process alive for 9.5 s.
+
 ### Added
 - `fivem-qa` replays scenario files without AI and writes an HTML and JSON report.
+- `fivem-qa --reset-db` and `--restart`, the bridge op `resource_state`, and an agent skill in `skills/fivem-qa`.
 - `nui_read` and `nui_click` read and click any resource's NUI by its text.
 - `db_query` and `db_execute` reach the test database (MySQL or MariaDB).
 - `bridge` accepts `args` as an object, and `teleport` takes `settle` to wait for the ground to load.

@@ -34,7 +34,9 @@ export interface RunOptions {
   serverLogFile?: string | undefined;
 }
 
-const SCRIPT_ERROR = "SCRIPT ERROR|Error loading script|Error parsing script|Uncaught";
+const SCRIPT_ERROR =
+  "SCRIPT ERROR|Error loading script|Error parsing script|Failed to load script|" +
+  "Could not load file or assembly|Unhandled exception|Uncaught";
 
 const playersSchema = z.object({ data: z.array(z.object({ src: z.number() })) });
 const consoleSchema = z.object({
@@ -77,8 +79,8 @@ export async function onlinePlayers(client: Client): Promise<number[]> {
 }
 
 /** Remembers where both consoles stood, so only errors from this run count. */
-async function watchErrors(
-  { client, serverLogFile }: RunOptions,
+export async function watchErrors(
+  { client, serverLogFile }: Pick<RunOptions, "client" | "serverLogFile">,
   targets: Scenario["failOnScriptErrors"],
 ) {
   const readClient = async (extra: Record<string, unknown>) => {

@@ -8,6 +8,7 @@ export const SERVER_OPS = [
   "ping",
   "players",
   "poll",
+  "resource_state",
   "call_export",
   "trigger_event",
   "wait",
@@ -34,7 +35,7 @@ export function registerBridgeTools(server: McpServer, { hub }: ToolContext): vo
       title: "Invoke a bridge operation (mcpb resource)",
       description:
         "Runs an operation through the mcpb bridge resource — the half neither devcon nor " +
-        `RCON can reach. Server ops (target=server): ${SERVER_OPS.join(", ")}; call_export ` +
+        `RCON can reach. Server ops (target=server): ${SERVER_OPS.join(", ")}; resource_state {resource}, call_export ` +
         "{resource, method, args}, trigger_event {event, args, toClient?, player?} " +
         "(event names must be in mcpb_event_allowlist). Client ops (target=client, needs src): " +
         `${CLIENT_OPS.join(", ")}; teleport {x,y,z,heading?,settle?} (settle waits until the ground is loaded), freeze {freeze}, call_native ` +

@@ -33,6 +33,7 @@ export const DEFAULTS = {
   /** Scenario runner. The retry gap stays above RCON's server-side rate limit. */
   qaRetryMs: 500,
   qaToolTimeoutMs: 150_000,
+  qaRestartTimeoutMs: 60_000,
   qaLaunchPollMs: 5_000,
   qaLaunchTimeoutMs: 600_000,
 

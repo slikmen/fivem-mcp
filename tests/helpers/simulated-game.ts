@@ -91,6 +91,7 @@ export async function startSimulatedGame(
       GetPlayerFromIndex: () => String(PLAYER),
       GetPlayerName: () => "qa",
       GetPlayerPing: () => 1,
+      GetResourceState: (name: string) => (name in resources ? "started" : "missing"),
       GetPlayerPed: () => 1,
       on: (name: string, handler: Handler) => server.on(name, withSource(handler)),
       onNet: (name: string, handler: Handler) => server.on(name, withSource(handler)),

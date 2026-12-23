@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Config } from "../src/config.js";
 import { Hub } from "../src/hub.js";
 import { buildMcpServer } from "../src/server.js";
+import { restoreDump } from "../src/tools/db.js";
 import { useCleanups } from "./helpers/cleanups.js";
 import { makeConfig } from "./helpers/config.js";
 
@@ -35,7 +36,27 @@ it("without configuration, both tools say what to set", async () => {
   });
 });
 
+it("a dump is never restored over a database that is not named as a test database", async () => {
+  const live = makeConfig({ dbUrl: "mysql://u:p@127.0.0.1:1/fivem", dbWrite: true });
+  await expect(restoreDump(live, "SELECT 1")).rejects.toThrow(/refusing to overwrite/);
+});
+
 describe.skipIf(!dbUrl)("database tools on a real server", () => {
+  it("restoring a dump twice gives the same rows", async () => {
+    const config = makeConfig({ ...(dbUrl ? { dbUrl } : {}), dbWrite: true });
+    const dump =
+      "DROP TABLE IF EXISTS qa_dump; CREATE TABLE qa_dump (id INT); INSERT INTO qa_dump VALUES (1);";
+    await restoreDump(config, dump);
+    const call = await connect(config);
+    await call("db_execute", "INSERT INTO qa_dump VALUES (2)");
+    await restoreDump(config, dump);
+    expect((await call("db_query", "SELECT id FROM qa_dump")).structuredContent).toEqual({
+      rowCount: 1,
+      rows: [{ id: 1 }],
+    });
+    await call("db_execute", "DROP TABLE qa_dump");
+  });
+
   it("seeds with db_execute and reads back with db_query", async () => {
     const call = await connect({ ...(dbUrl ? { dbUrl } : {}), dbWrite: true });
     await call("db_execute", "DROP TABLE IF EXISTS qa_items");

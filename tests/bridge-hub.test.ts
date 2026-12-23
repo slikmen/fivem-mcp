@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Config } from "../src/config.js";
 import { Hub } from "../src/hub.js";
 import { FakeRconServer } from "./helpers/fake-rcon.js";
@@ -121,6 +121,14 @@ describe("Hub.bridgeCall", () => {
       timeoutMs: 5000,
     });
     expect(result).toMatchObject({ ok: true, data: { x: 5, src: 1 } });
+    hub.closeAll();
+  });
+
+  it("stops tailing the log once the in-band poll answers, so a finished process can exit", async () => {
+    const hub = new Hub(config({ rconPort: working.port, rconPassword: "pw" }));
+    const tail = vi.spyOn(hub.requireServerLog(), "waitFor");
+    await hub.bridgeCall({ target: "client", op: "position", src: 1, timeoutMs: 60_000 });
+    await expect(tail.mock.results[0]?.value).rejects.toThrow();
     hub.closeAll();
   });
 

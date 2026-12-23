@@ -12,13 +12,24 @@ import { loadConfig } from "../config.js";
 import { DEFAULTS } from "../defaults.js";
 import { Hub } from "../hub.js";
 import { buildMcpServer } from "../server.js";
+import { restoreDump } from "../tools/db.js";
 import { errorMessage, sleep } from "../util.js";
 import { releaseAllHeld } from "../win/win32.js";
 import { renderReport } from "./report.js";
-import { callTool, onlinePlayers, runScenario, type ScenarioResult } from "./runner.js";
+import {
+  callTool,
+  onlinePlayers,
+  runScenario,
+  type ScenarioResult,
+  watchErrors,
+} from "./runner.js";
 import { type Scenario, scenarioSchema } from "./scenario.js";
 
-const USAGE = "usage: fivem-qa <scenario.json | folder>... [--out <folder>] [--launch]";
+const USAGE = `usage: fivem-qa <scenario.json | folder>... [options]
+  --reset-db <dump.sql>   put the test database back to this dump first
+  --restart <resource>    restart this resource first, and fail if it does not load cleanly
+  --launch                start FiveM when no player is online
+  --out <folder>          report folder (default qa-report)`;
 
 async function scenarioFiles(inputs: string[]): Promise<string[]> {
   const files: string[] = [];
@@ -67,11 +78,36 @@ async function ensurePlayer(client: Client): Promise<void> {
   throw new Error(`the client did not join within ${DEFAULTS.qaLaunchTimeoutMs / 1000}s`);
 }
 
+async function restart(client: Client, resource: string, serverLogFile?: string): Promise<void> {
+  const newErrors = await watchErrors({ client, serverLogFile }, serverLogFile ? ["server"] : []);
+  await callTool(client, "server_command", { command: "refresh" });
+  const { text } = await callTool(client, "server_command", { command: `ensure ${resource}` });
+  const deadline = Date.now() + DEFAULTS.qaRestartTimeoutMs;
+  for (;;) {
+    const { structured } = await callTool(client, "bridge", {
+      target: "server",
+      op: "resource_state",
+      args: { resource },
+    });
+    const state = z.object({ data: z.string() }).parse(structured).data;
+    if (state === "started") break;
+    if (state === "missing" || Date.now() > deadline) {
+      throw new Error(`resource '${resource}' is ${state} after ensure: ${text}`);
+    }
+    await sleep(DEFAULTS.qaRetryMs);
+  }
+  const errors = await newErrors();
+  if (errors.length > 0)
+    throw new Error(`'${resource}' did not load cleanly:\n${errors.join("\n")}`);
+}
+
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       out: { type: "string", default: "qa-report" },
+      "reset-db": { type: "string" },
+      restart: { type: "string" },
       launch: { type: "boolean", default: false },
     },
   });
@@ -88,6 +124,9 @@ async function main(): Promise<number> {
     const files = await scenarioFiles(positionals);
     const scenarios = await loadScenarios(files, new Set(tools.map(({ name }) => name)));
     if (scenarios.length === 0) throw new Error("no scenarios found");
+    if (values["reset-db"])
+      await restoreDump(config, await fs.readFile(values["reset-db"], "utf8"));
+    if (values.restart) await restart(client, values.restart, config.serverLogFile);
     if (values.launch) await ensurePlayer(client);
 
     const outDir = path.resolve(values.out);
