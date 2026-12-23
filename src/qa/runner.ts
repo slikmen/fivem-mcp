@@ -104,6 +104,10 @@ export async function watchErrors(
     }
     if (targets.includes("server") && serverLogFile) {
       const log = await fs.readFile(serverLogFile);
+      // PowerShell's Tee-Object writes UTF-16: no pattern would match and every run would look clean.
+      if (log[0] === 0xff && log[1] === 0xfe) {
+        throw new Error(`${serverLogFile} is UTF-16; write the server log as UTF-8`);
+      }
       const fresh = log.subarray(log.length < offset ? 0 : offset).toString("utf8");
       const pattern = new RegExp(SCRIPT_ERROR);
       errors.push(

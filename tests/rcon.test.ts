@@ -1,3 +1,4 @@
+import dgram from "node:dgram";
 import { describe, expect, it } from "vitest";
 import { sameHost } from "../src/protocol/oob.js";
 import {
@@ -55,6 +56,55 @@ describe("RconClient", () => {
     const client = new RconClient({ host: "127.0.0.1", port, password: "s3cret" });
     await expect(client.exec("status")).resolves.toBe("ran: status");
     expect(server.receivedRequests[0]?.equals(encodeRconRequest("s3cret", "status"))).toBe(true);
+  });
+
+  it("runs every command exactly once when the server loses requests", async () => {
+    const ran: string[] = [];
+    const server = new FakeRconServer("s3cret", (command) => {
+      if (command.startsWith("fivem_mcp_probe_")) return `No such command ${command}.\n`;
+      ran.push(command);
+      return `ran: ${command}`;
+    });
+    server.loseEvery = 3;
+    const port = await server.listen();
+    cleanups.push(() => server.close());
+
+    const client = new RconClient({ host: "127.0.0.1", port, password: "s3cret" });
+    const commands = ["a", "b", "c", "d", "e", "f"];
+    for (const command of commands)
+      await expect(client.exec(command)).resolves.toBe(`ran: ${command}`);
+    expect(ran).toEqual(commands);
+  });
+
+  it("does not repeat a command that is only slow", async () => {
+    const socket = dgram.createSocket("udp4");
+    const seen: string[] = [];
+    // One thread, in order: the slow command answers first, the probes that waited after it.
+    let busy: Promise<void> = Promise.resolve();
+    socket.on("message", (msg, rinfo) => {
+      const command = msg.subarray(4).toString("utf8").split(" ")[1] ?? "";
+      busy = busy.then(async () => {
+        seen.push(command);
+        if (command === "slow") await new Promise((resolve) => setTimeout(resolve, 1000));
+        const text =
+          command === "slow" || command === "next" ? "done" : `No such command ${command}.`;
+        socket.send(`print ${text}`, rinfo.port, rinfo.address);
+      });
+    });
+    await new Promise<void>((resolve) => socket.bind(0, "127.0.0.1", resolve));
+    cleanups.push(() => void socket.close());
+
+    const client = new RconClient({
+      host: "127.0.0.1",
+      port: socket.address().port,
+      password: "s3cret",
+    });
+    await expect(client.exec("slow")).resolves.toBe("done");
+    await expect(client.exec("next")).resolves.toBe("done");
+    expect(seen.filter((command) => !command.startsWith("fivem_mcp_probe_"))).toEqual([
+      "slow",
+      "next",
+    ]);
   });
 
   it("serializes concurrent commands", async () => {

@@ -11,6 +11,8 @@ export class FakeRconServer {
   readonly sourcePorts = new Set<number>();
   mode: "ok" | "silent" | "bad-password" | "no-rcon" = "ok";
   port = 0;
+  /** Lose every n-th request without running it, as a real server was seen to do. */
+  loseEvery = 0;
 
   private socket = dgram.createSocket("udp4");
 
@@ -25,6 +27,7 @@ export class FakeRconServer {
         this.receivedRequests.push(Buffer.from(msg));
         this.sourcePorts.add(rinfo.port);
         if (this.mode === "silent") return;
+        if (this.loseEvery > 0 && this.receivedRequests.length % this.loseEvery === 0) return;
 
         const prefix = Buffer.from([0xff, 0xff, 0xff, 0xff]);
         const text = msg.subarray(4).toString("utf8");

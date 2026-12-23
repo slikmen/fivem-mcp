@@ -41,11 +41,20 @@ export interface RconOptions {
 export class RconError extends Error {}
 
 interface Pending {
-  command: string;
   resolve: (text: string) => void;
   reject: (error: Error) => void;
   timer: NodeJS.Timeout;
+  /**
+   * FXServer can lose a request before it runs (measured 2026-12-23 on loopback: every 7th).
+   * Commands run in order, so an answered probe while the command is still open means the command never
+   * arrived, and only then is sending it again safe. A slow command just answers first.
+   */
+  probe: NodeJS.Timeout;
+  probeName: string;
+  resend: () => void;
 }
+
+const PROBE = "fivem_mcp_probe_";
 
 /**
  * Minimal rcon client. One command is in flight at a time (the protocol carries
@@ -59,6 +68,7 @@ export class RconClient {
   private socket: dgram.Socket | null = null;
   private pending: Pending | null = null;
   private closed = false;
+  private probes = 0;
 
   constructor(private readonly options: RconOptions) {}
 
@@ -94,6 +104,12 @@ export class RconClient {
       // Only the server we asked may answer: a datagram from anywhere else
       // would let a third party inject fabricated console output.
       if (rinfo.port !== this.options.port || !sameHost(rinfo.address, this.options.host)) return;
+      const text = msg.toString("utf8");
+      if (text.includes(PROBE)) {
+        // An old probe's answer says nothing about the command that is open now.
+        if (this.pending && text.includes(`${this.pending.probeName}.`)) this.pending.resend();
+        return;
+      }
       this.settle((pending) => {
         let response: RconResponse;
         try {
@@ -136,13 +152,16 @@ export class RconClient {
     if (!pending) return;
     this.pending = null;
     clearTimeout(pending.timer);
+    clearInterval(pending.probe);
     complete(pending);
   }
 
   private execOne(command: string): Promise<string> {
     const { host, port, password, timeoutMs = DEFAULTS.rconTimeoutMs } = this.options;
     const request = encodeRconRequest(password, command);
-    debug("rcon", `-> ${command}`);
+    // The first two words only: a bridge payload carries the token.
+    const shown = command.split(" ", 2).join(" ");
+    debug("rcon", `-> ${shown}`);
 
     return new Promise((resolve, reject) => {
       const socket = this.ensureSocket();
@@ -150,16 +169,33 @@ export class RconClient {
         this.settle((pending) =>
           pending.reject(
             new RconError(
-              `rcon command "${pending.command}" timed out after ${timeoutMs}ms — ` +
+              `rcon command "${shown}" timed out after ${timeoutMs}ms — ` +
                 `is \`rcon_password\` set on the server and is ${host}:${port} its game port?`,
             ),
           ),
         );
       }, timeoutMs);
-      this.pending = { command, resolve, reject, timer };
-      socket.send(request, port, host, (error) => {
-        if (error) this.settle((pending) => pending.reject(new RconError(String(error))));
-      });
+      const send = (data: Buffer) =>
+        socket.send(data, port, host, (error) => {
+          if (error) this.settle((pending) => pending.reject(new RconError(String(error))));
+        });
+      const nextProbe = () => `${PROBE}${++this.probes}`;
+      const pending: Pending = {
+        resolve,
+        reject,
+        timer,
+        probeName: nextProbe(),
+        probe: setInterval(
+          () => send(encodeRconRequest(password, pending.probeName)),
+          DEFAULTS.rconProbeMs,
+        ),
+        resend: () => {
+          pending.probeName = nextProbe();
+          send(request);
+        },
+      };
+      this.pending = pending;
+      send(request);
     });
   }
 }

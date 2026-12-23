@@ -88,7 +88,7 @@ function boundedResult(result) {
   });
 }
 
-function emit(id, result) {
+function printResult(id, result) {
   const json = boundedResult(result);
   console.log(`MCP_RESULT ${id} ${json}`);
   return json;
@@ -240,7 +240,7 @@ function settleClient(id, result) {
   pendingClient.delete(id);
   clearTimeout(pending.timer);
   bufferResult(id, safeStringify(result));
-  emit(id, result);
+  printResult(id, result);
   return true;
 }
 
@@ -320,21 +320,21 @@ RegisterCommand(
         throw new Error("payload must be a JSON object");
       }
     } catch (error) {
-      emit(id, { ok: false, error: `bad request payload: ${String(error)}` });
+      printResult(id, { ok: false, error: `bad request payload: ${String(error)}` });
       return;
     }
     const wantToken = expectedToken();
     if (wantToken && !safeEqual(req.token, wantToken)) {
-      emit(id, { ok: false, error: "bad mcpb token" });
+      printResult(id, { ok: false, error: "bad mcpb token" });
       return;
     }
     if (target === "server") {
       try {
         const fn = SERVER_OPS[req.op];
         if (!fn) throw new Error(`unknown server op '${req.op}'`);
-        emit(id, { ok: true, data: fn(req) });
+        printResult(id, { ok: true, data: fn(req) });
       } catch (error) {
-        emit(id, { ok: false, error: String(error?.message ?? error) });
+        printResult(id, { ok: false, error: String(error?.message ?? error) });
       }
       return;
     }
@@ -342,11 +342,11 @@ RegisterCommand(
       try {
         dispatchClient(id, Number(srcArg), req);
       } catch (error) {
-        emit(id, { ok: false, error: String(error?.message ?? error) });
+        printResult(id, { ok: false, error: String(error?.message ?? error) });
       }
       return;
     }
-    emit(id, { ok: false, error: `unknown target '${target}'` });
+    printResult(id, { ok: false, error: `unknown target '${target}'` });
   },
   true, // restricted: console/RCON only (plus any explicit ace grant)
 );

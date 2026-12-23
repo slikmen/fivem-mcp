@@ -43,6 +43,8 @@ export const DEFAULTS = {
 
   /** UDP round-trip budgets. */
   rconTimeoutMs: 5_000,
+  /** No answer after this: ask whether the command was lost on the way. */
+  rconProbeMs: 400,
   oobTimeoutMs: 3_000,
 
   /** Devcon liveness (see DevconConnection docs). */
