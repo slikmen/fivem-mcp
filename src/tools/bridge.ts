@@ -37,7 +37,7 @@ export function registerBridgeTools(server: McpServer, { hub }: ToolContext): vo
         `RCON can reach. Server ops (target=server): ${SERVER_OPS.join(", ")}; call_export ` +
         "{resource, method, args}, trigger_event {event, args, toClient?, player?} " +
         "(event names must be in mcpb_event_allowlist). Client ops (target=client, needs src): " +
-        `${CLIENT_OPS.join(", ")}; teleport {x,y,z,heading?}, freeze {freeze}, call_native ` +
+        `${CLIENT_OPS.join(", ")}; teleport {x,y,z,heading?,settle?} (settle waits until the ground is loaded), freeze {freeze}, call_native ` +
         "{name, args}, send_nui {resource, message, event?}, nui_callback {resource, endpoint, " +
         "payload}. Client results are collected in-band via the bridge's poll queue — no " +
         "FIVEM_SERVER_LOG needed. The bridge must be installed, started and enabled " +
@@ -54,9 +54,9 @@ export function registerBridgeTools(server: McpServer, { hub }: ToolContext): vo
           .optional()
           .describe("Player server id (required for target=client)"),
         args: z
-          .string()
+          .union([z.string(), jsonObject])
           .optional()
-          .describe('Operation arguments as a JSON object string, e.g. {"resource":"chat"}'),
+          .describe('Operation arguments, as an object or JSON string, e.g. {"resource":"chat"}'),
         timeoutMs: z
           .number()
           .int()
@@ -84,11 +84,13 @@ export function registerBridgeTools(server: McpServer, { hub }: ToolContext): vo
       }
       let extraArgs: Record<string, unknown> = {};
       if (args.args !== undefined && args.args !== "") {
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(args.args);
-        } catch {
-          throw new Error("args must be a JSON object string");
+        let parsed: unknown = args.args;
+        if (typeof args.args === "string") {
+          try {
+            parsed = JSON.parse(args.args);
+          } catch {
+            throw new Error("args must be a JSON object string");
+          }
         }
         const checked = jsonObject.safeParse(parsed);
         if (!checked.success || Array.isArray(parsed)) {

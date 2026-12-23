@@ -25,7 +25,8 @@
     "ai-agents"
   ],
   "bin": {
-    "fivem-mcp-server": "dist/index.js"
+    "fivem-mcp-server": "dist/index.js",
+    "fivem-qa": "dist/qa/cli.js"
   },
   "main": "dist/index.js",
   "files": [
@@ -33,6 +34,7 @@
     "!dist/.tsbuildinfo",
     "bridge",
     "server.json",
+    "examples",
     "docs/protocol.md",
     "CHANGELOG.md"
   ],
@@ -59,15 +61,16 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
+    "mysql2": "^3.27.0",
     "zod": "^4.5.4"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",
     "@types/node": "^22.20.1",
+    "@vitest/coverage-v8": "^5.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
-    "vitest": "^5.0.0",
-    "@vitest/coverage-v8": "^5.0.0"
+    "vitest": "^5.0.0"
   },
   "author": "Yusuf Ziya Civan (https://github.com/ziyacivan)",
   "exports": {

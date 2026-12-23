@@ -21,6 +21,21 @@ export const DEFAULTS = {
   bridgeInboxTtlMs: 60_000,
   bridgeInboxMax: 128,
 
+  /** NUI devtools calls, and how much page text one read returns. */
+  nuiTimeoutMs: 5_000,
+  nuiTextMax: 4_000,
+  nuiClickableMax: 100,
+
+  /** Database tools. */
+  dbTimeoutMs: 5_000,
+  dbMaxRows: 200,
+
+  /** Scenario runner. The retry gap stays above RCON's server-side rate limit. */
+  qaRetryMs: 500,
+  qaToolTimeoutMs: 150_000,
+  qaLaunchPollMs: 5_000,
+  qaLaunchTimeoutMs: 600_000,
+
   /** Server log tailer. */
   logPollMs: 150,
   logTailBytes: 512 * 1024,

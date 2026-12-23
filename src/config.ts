@@ -17,6 +17,12 @@ export interface Config {
   serverLogFile?: string;
   /** Must match `mcpb_token` on the server (bridge/ resource). Empty = none set. */
   mcpbToken?: string;
+  /** Chrome DevTools endpoint the client serves for its NUI pages. */
+  nuiDevtoolsUrl: string;
+  /** mysql:// URL of the TEST database. */
+  dbUrl?: string;
+  /** Allows db_execute. Off unless asked for. */
+  dbWrite: boolean;
   /** Console lines kept for the client target. */
   logCapacity: number;
   /** Defaults for client command output capture. */
@@ -70,6 +76,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       : [...DEVCON_CLIENT_PORTS],
     rconHost: rcon.host,
     rconPort: rcon.port,
+    nuiDevtoolsUrl: env.FIVEM_NUI_DEVTOOLS ?? `http://${host}:13172`,
+    dbWrite: env.FIVEM_DB_WRITE === "true",
     logCapacity: positiveInt(env.FIVEM_CONSOLE_CAPACITY, 5000, "FIVEM_CONSOLE_CAPACITY"),
     quietMs: positiveInt(env.FIVEM_QUIET_MS, 400, "FIVEM_QUIET_MS"),
     commandTimeoutMs: positiveInt(env.FIVEM_COMMAND_TIMEOUT_MS, 5000, "FIVEM_COMMAND_TIMEOUT_MS"),
@@ -77,5 +85,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (env.FIVEM_RCON_PASSWORD) config.rconPassword = env.FIVEM_RCON_PASSWORD;
   if (env.FIVEM_SERVER_LOG) config.serverLogFile = env.FIVEM_SERVER_LOG;
   if (env.FIVEM_MCPB_TOKEN) config.mcpbToken = env.FIVEM_MCPB_TOKEN;
+  if (env.FIVEM_DB_URL) config.dbUrl = env.FIVEM_DB_URL;
   return config;
 }

@@ -93,6 +93,27 @@
           "isRequired": false,
           "isSecret": false,
           "format": "boolean"
+        },
+        {
+          "name": "FIVEM_NUI_DEVTOOLS",
+          "description": "NUI devtools endpoint of the client. Default http://<FIVEM_HOST>:13172",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "FIVEM_DB_URL",
+          "description": "mysql:// URL of the test database, for db_query and db_execute",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "FIVEM_DB_WRITE",
+          "description": "true allows db_execute. Test databases only",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "boolean"
         }
       ]
     }

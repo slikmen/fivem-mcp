@@ -6,7 +6,9 @@ import { attachMcpLogging } from "./log.js";
 import { registerPrompts } from "./prompts.js";
 import { registerBridgeTools } from "./tools/bridge.js";
 import { registerConsoleTools } from "./tools/console.js";
+import { registerDbTools } from "./tools/db.js";
 import { registerMiscTools } from "./tools/misc.js";
+import { registerNuiTools } from "./tools/nui.js";
 import { registerWindowTools } from "./tools/window.js";
 
 /** Single source of truth for the version is package.json (dist/ sits one level below it). */
@@ -26,6 +28,8 @@ export function buildMcpServer(config: Config, hub: Hub): McpServer {
   registerWindowTools(server, context);
   registerMiscTools(server);
   registerBridgeTools(server, context);
+  registerNuiTools(server, context);
+  registerDbTools(server, context);
   registerPrompts(server);
   return server;
 }

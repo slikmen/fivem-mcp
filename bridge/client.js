@@ -8,6 +8,9 @@
 //   mcpb_verbose           "false"  echo every op to the F8 console
 //   mcpb_nui_timeout_ms    "5000"   nui_callback gives up after this long
 
+// Below mcpb_client_timeout_ms, so the real reason reaches the caller first.
+const SETTLE_TIMEOUT_MS = 6000;
+
 const NATIVE_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
 function convar(name, fallback) {
@@ -63,13 +66,29 @@ const CLIENT_OPS = {
     };
   },
 
-  teleport(req) {
+  // With `settle`, hold the ped until the map around it has collision: without
+  // that a far teleport drops the player through the world.
+  async teleport(req) {
     const ped = localPed();
     const x = finite(req.x, "x");
     const y = finite(req.y, "y");
     const z = finite(req.z, "z");
     SetEntityCoords(ped, x, y, z, false, false, false, false);
     if (req.heading !== undefined) SetEntityHeading(ped, finite(req.heading, "heading"));
+    if (req.settle === true) {
+      FreezeEntityPosition(ped, true);
+      try {
+        const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+        while (!HasCollisionLoadedAroundEntity(ped)) {
+          if (Date.now() > deadline)
+            throw new Error("the map around the target did not load in time");
+          RequestCollisionAtCoord(x, y, z);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      } finally {
+        FreezeEntityPosition(ped, false);
+      }
+    }
     return { ok: true };
   },
 

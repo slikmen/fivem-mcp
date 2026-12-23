@@ -1,0 +1,163 @@
+{
+  "name": "Player takes all loot from the chest",
+  "failOnScriptErrors": ["client", "server"],
+  "setup": [
+    {
+      "name": "noon",
+      "tool": "bridge",
+      "args": {
+        "target": "client",
+        "src": "$player",
+        "op": "call_native",
+        "args": {
+          "name": "NetworkOverrideClockTime",
+          "args": [12, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "reset chest and inventory",
+      "tool": "bridge",
+      "args": {
+        "target": "server",
+        "op": "call_export",
+        "args": {
+          "resource": "loot-chest",
+          "method": "reset",
+          "args": ["$player"]
+        }
+      }
+    },
+    {
+      "name": "fill the chest",
+      "tool": "bridge",
+      "args": {
+        "target": "server",
+        "op": "call_export",
+        "args": {
+          "resource": "loot-chest",
+          "method": "fill",
+          "args": [
+            {
+              "bread": 1,
+              "water": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "go to the chest",
+      "tool": "bridge",
+      "args": {
+        "target": "client",
+        "src": "$player",
+        "op": "teleport",
+        "args": {
+          "x": 215.8,
+          "y": -809.1,
+          "z": 30.7,
+          "settle": true
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "name": "press E",
+      "tool": "press_key",
+      "args": {
+        "key": "E",
+        "holdMs": 100
+      }
+    },
+    {
+      "name": "the menu shows the loot",
+      "tool": "nui_read",
+      "args": {
+        "resource": "loot-chest"
+      },
+      "expect": {
+        "visible": true,
+        "text": {
+          "$matches": "1x bread\\s+2x water"
+        }
+      },
+      "withinMs": 5000
+    },
+    {
+      "name": "chest open",
+      "tool": "screenshot"
+    },
+    {
+      "name": "click Take all",
+      "tool": "nui_click",
+      "args": {
+        "resource": "loot-chest",
+        "label": "Take all"
+      }
+    },
+    {
+      "name": "the loot is in the inventory",
+      "tool": "bridge",
+      "args": {
+        "target": "server",
+        "op": "call_export",
+        "args": {
+          "resource": "loot-chest",
+          "method": "getItems",
+          "args": ["$player"]
+        }
+      },
+      "expect": {
+        "data": {
+          "bread": 1,
+          "water": 2
+        }
+      },
+      "withinMs": 5000
+    },
+    {
+      "name": "the menu is closed",
+      "tool": "nui_read",
+      "args": {
+        "resource": "loot-chest"
+      },
+      "expect": {
+        "visible": false
+      },
+      "withinMs": 5000
+    },
+    {
+      "name": "after taking",
+      "tool": "screenshot"
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "reset chest and inventory",
+      "tool": "bridge",
+      "args": {
+        "target": "server",
+        "op": "call_export",
+        "args": {
+          "resource": "loot-chest",
+          "method": "reset",
+          "args": ["$player"]
+        }
+      }
+    },
+    {
+      "name": "restore the clock",
+      "tool": "bridge",
+      "args": {
+        "target": "client",
+        "src": "$player",
+        "op": "call_native",
+        "args": {
+          "name": "NetworkClearClockTimeOverride"
+        }
+      }
+    }
+  ]
+}

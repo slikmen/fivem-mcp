@@ -27,6 +27,8 @@ function config(base: {
     clientDevconPorts: [1],
     rconHost: "127.0.0.1",
     rconPort: base.rconPort,
+    nuiDevtoolsUrl: "http://127.0.0.1:1",
+    dbWrite: false,
     logCapacity: 50,
     quietMs: 10,
     commandTimeoutMs: 1000,

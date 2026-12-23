@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chest</title>
+    <style>
+      body { margin: 0; height: 100vh; display: grid; place-items: center; font: 18px sans-serif; }
+      main { background: #1d1f24; color: #fff; padding: 24px; border-radius: 8px; min-width: 280px; }
+      main[hidden] { display: none; }
+      button { font: inherit; padding: 8px 14px; }
+    </style>
+  </head>
+  <body>
+    <main hidden>
+      <h1>Chest</h1>
+      <ul></ul>
+      <button type="button" id="take">Take all</button>
+      <button type="button" id="close">Close</button>
+    </main>
+    <script>
+      const panel = document.querySelector("main");
+      const post = (name) => fetch(`https://${GetParentResourceName()}/${name}`, { method: "POST", body: "{}" });
+      addEventListener("message", ({ data }) => {
+        panel.hidden = !data.show;
+        if (!data.show) return;
+        document.querySelector("ul").replaceChildren(
+          ...Object.entries(data.items).map(([item, count]) => {
+            const row = document.createElement("li");
+            row.textContent = `${count}x ${item}`;
+            return row;
+          }),
+        );
+      });
+      document.getElementById("take").onclick = () => post("take");
+      document.getElementById("close").onclick = () => post("close");
+    </script>
+  </body>
+</html>

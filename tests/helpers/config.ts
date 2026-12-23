@@ -7,6 +7,8 @@ export function makeConfig(overrides: Partial<Config> = {}): Config {
     clientDevconPorts: [1],
     rconHost: "127.0.0.1",
     rconPort: 1,
+    nuiDevtoolsUrl: "http://127.0.0.1:1",
+    dbWrite: false,
     logCapacity: 100,
     quietMs: 30,
     commandTimeoutMs: 1000,

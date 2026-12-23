@@ -1,7 +1,17 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "files": {
     "includes": ["**", "!**/dist", "!**/node_modules", "!**/coverage"]
   },
@@ -37,7 +47,9 @@
       "complexity": {
         "noExcessiveCognitiveComplexity": {
           "level": "warn",
-          "options": { "maxAllowedComplexity": 20 }
+          "options": {
+            "maxAllowedComplexity": 20
+          }
         }
       }
     }
@@ -71,7 +83,32 @@
           "SendNUIMessage",
           "GetFrameCount",
           "exports",
-          "source"
+          "source",
+          "HasCollisionLoadedAroundEntity",
+          "RequestCollisionAtCoord"
+        ]
+      }
+    },
+    {
+      "includes": ["examples/**"],
+      "javascript": {
+        "globals": [
+          "exports",
+          "source",
+          "on",
+          "onNet",
+          "emitNet",
+          "setTick",
+          "RegisterNuiCallback",
+          "GetEntityCoords",
+          "GetPlayerPed",
+          "PlayerPedId",
+          "IsControlJustPressed",
+          "SendNUIMessage",
+          "SetNuiFocus",
+          "DrawMarker",
+          "GetParentResourceName",
+          "CHEST"
         ]
       }
     }

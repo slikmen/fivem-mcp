@@ -122,6 +122,9 @@ claude mcp add fivem -- node ./dist/index.js        # points at your working cop
 | `FIVEM_CONSOLE_CAPACITY` | `5000` | Client console lines kept in the ring buffer |
 | `FIVEM_QUIET_MS` | `400` | Consider command output done after this quiet period |
 | `FIVEM_COMMAND_TIMEOUT_MS` | `5000` | Default max wait for `client_command` output |
+| `FIVEM_NUI_DEVTOOLS` | `http://<FIVEM_HOST>:13172` | NUI devtools endpoint of the client, for `nui_read` / `nui_click` |
+| `FIVEM_DB_URL` | — | `mysql://user:pw@host/db` of the **test** database, for `db_query` / `db_execute`. Use an account that can reach only that database |
+| `FIVEM_DB_WRITE` | — | `true` allows `db_execute` |
 | `FIVEM_MCP_DEBUG` | — | `1` traces devcon frames and RCON round-trips on stderr |
 
 ## Tools
@@ -146,6 +149,37 @@ claude mcp add fivem -- node ./dist/index.js        # points at your working cop
 | `wait` | Pause between actions (loading screens, walk cycles). |
 | `read_client_log` | The newest `CitizenFX_log_*.log` from the FiveM install. |
 | `bridge` | Invoke the `mcpb` bridge resource: `ping`, `players`, `poll`, `call_export`, `trigger_event` (server half) and `ping`, `position`, `teleport`, `freeze`, `call_native`, `send_nui`, `nui_callback` (client half). `op` is validated against the chosen target. |
+| `nui_read` | Visible text and clickable labels of a resource's NUI page, over the client's local NUI devtools. No pixels, no cooperation from that resource. |
+| `nui_click` | Click one visible NUI element by its label or a CSS selector; fails with the list of clickable labels when it is not there. |
+| `db_query` | One reading statement on `FIVEM_DB_URL`; writes are refused. |
+| `db_execute` | Seed or reset test data. Refused unless `FIVEM_DB_WRITE=true`. |
+
+## Replaying scenarios without AI (`fivem-qa`)
+
+A scenario is a JSON file: calls to the tools above, plus what each must return. An agent
+explores a feature once, writes the scenario, and `fivem-qa` replays it after every push.
+
+```sh
+pnpm build
+node dist/qa/cli.js examples/loot-chest/scenario.json --out qa-report   # one file
+node dist/qa/cli.js qa/ --launch                                       # a folder; starts FiveM if nobody is online
+```
+
+It writes `report.html`, `result.json` and the screenshots, and exits 0 (all passed),
+1 (a scenario failed) or 2 (it could not run). It reads the same `FIVEM_*` variables as the
+MCP server and must run on the machine with the game.
+
+| Field | Meaning |
+| --- | --- |
+| `setup`, `steps`, `cleanup` | Lists of `{ name?, tool, args?, expect?, withinMs? }`. The first failure stops setup and steps and takes a screenshot; cleanup always runs. |
+| `expect` | Subset of the structured result. Arrays must match in full length. `{ "$matches": "regex" }` checks a string. |
+| `withinMs` | Repeat the call until it passes, for at most this long. Only for calls that are safe to repeat. |
+| `"$player"` | Becomes the server id of the one player online. |
+| `failOnScriptErrors` | `["client", "server"]`: fail when that console prints a script error during the run. `server` needs `FIVEM_SERVER_LOG`. |
+
+[`examples/loot-chest`](examples/loot-chest) is a small feature with its scenario. Copy the
+folder into the **test** server's resources and `ensure loot-chest` to try the whole loop.
+`tests/qa-e2e.test.ts` replays that scenario against a simulated game with a real Chromium page.
 
 ## Prompts
 

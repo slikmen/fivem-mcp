@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `fivem-qa` replays scenario files without AI and writes an HTML and JSON report.
+- `nui_read` and `nui_click` read and click any resource's NUI by its text.
+- `db_query` and `db_execute` reach the test database (MySQL or MariaDB).
+- `bridge` accepts `args` as an object, and `teleport` takes `settle` to wait for the ground to load.
+- `examples/loot-chest`: a sample feature with its scenario.
+
 ## [0.6.0] - 2026-09-04
 
 A correctness, performance and packaging pass over the whole server. No tool
