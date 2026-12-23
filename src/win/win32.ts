@@ -62,6 +62,7 @@ function buildApi() {
     IsWindow: user32.func("bool __stdcall IsWindow(void* hwnd)"),
     GetWindowRect: user32.func("bool __stdcall GetWindowRect(void* hwnd, void* rect)"),
     GetWindowTextW: user32.func("int __stdcall GetWindowTextW(void* hwnd, void* text, int max)"),
+    GetClassNameW: user32.func("int __stdcall GetClassNameW(void* hwnd, void* name, int max)"),
     GetWindowThreadProcessId: user32.func(
       "uint32 __stdcall GetWindowThreadProcessId(void* hwnd, void* pid)",
     ),
@@ -141,6 +142,13 @@ export function isGameWindowTitle(title: string): boolean {
   return /^FiveM(?![-_a-z0-9])/i.test(title);
 }
 
+/** FiveM's crash message is titled "FiveM" too, but it is a standard Windows dialog. */
+function isDialog(a: NonNullable<typeof api>, hwnd: bigint): boolean {
+  const name = Buffer.alloc(32);
+  const length = a.GetClassNameW(hwnd, name, name.length / 2);
+  return name.toString("utf16le", 0, length * 2) === "#32770";
+}
+
 /** The FiveM game window: titled per isGameWindowTitle, visible, with real area. */
 let enumProc: ReturnType<typeof Koffi.proto> | null = null;
 
@@ -177,7 +185,7 @@ function enumerateGameWindow(a: NonNullable<typeof api>): GameWindow | null {
     if (found) return false;
     if (!a.IsWindowVisible(hwnd)) return true;
     const title = readWindowText(a, hwnd);
-    if (!isGameWindowTitle(title)) return true;
+    if (!isGameWindowTitle(title) || isDialog(a, hwnd)) return true;
     const rect = getWindowRectOf(hwnd);
     if (!rect || rect.right - rect.left < DEFAULTS.minGameWindowWidth) return true;
     found = { hwnd, title, pid: readWindowPid(a, hwnd) };
