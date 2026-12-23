@@ -20,6 +20,8 @@ bash <this skill>/scripts/qa.sh qa/chest.json    # one scenario
 | 1 | red: a scenario failed | Fix the feature |
 | 2 | could not run: build, database, restart or connection | Fix what it prints; the feature is untested |
 
+When a connection fails, or before you add an export for a test to read, see [references/connections.md](references/connections.md): how the tool reaches the game, and what to check per connection.
+
 If it says `.env.qa` is missing, copy `scripts/env.qa.example` to `.env.qa` in the repository root and ask the user for the values.
 
 ## After changing a feature
