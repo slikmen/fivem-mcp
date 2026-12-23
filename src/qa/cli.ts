@@ -11,6 +11,7 @@ import { z } from "zod";
 import { loadConfig } from "../config.js";
 import { DEFAULTS } from "../defaults.js";
 import { Hub } from "../hub.js";
+import { launchFiveM } from "../launcher.js";
 import { buildMcpServer } from "../server.js";
 import { restoreDump } from "../tools/db.js";
 import { errorMessage, sleep } from "../util.js";
@@ -66,14 +67,25 @@ async function loadScenarios(files: string[], tools: Set<string>): Promise<Scena
   return scenarios;
 }
 
-async function ensurePlayer(client: Client): Promise<void> {
+async function ensurePlayer(client: Client, address: string): Promise<void> {
   if ((await onlinePlayers(client)).length > 0) return;
-  console.error("no player online, starting FiveM");
-  await callTool(client, "launch", {});
+  // Without a connect link: FiveM can refuse one that a script starts it with. Connecting goes
+  // over the F8 console, which answers once the client is up.
+  const { structured } = await callTool(client, "window_status", {});
+  if (!z.object({ found: z.boolean() }).parse(structured).found) {
+    console.error("no player online, starting FiveM");
+    await launchFiveM();
+  }
   const deadline = Date.now() + DEFAULTS.qaLaunchTimeoutMs;
+  let connecting = false;
   while (Date.now() < deadline) {
     await sleep(DEFAULTS.qaLaunchPollMs);
     if ((await onlinePlayers(client)).length > 0) return;
+    if (connecting) continue;
+    connecting = await callTool(client, "client_command", { command: `connect ${address}` }).then(
+      () => true,
+      () => false,
+    );
   }
   throw new Error(`the client did not join within ${DEFAULTS.qaLaunchTimeoutMs / 1000}s`);
 }
@@ -127,7 +139,7 @@ async function main(): Promise<number> {
     if (values["reset-db"])
       await restoreDump(config, await fs.readFile(values["reset-db"], "utf8"));
     if (values.restart) await restart(client, values.restart, config.serverLogFile);
-    if (values.launch) await ensurePlayer(client);
+    if (values.launch) await ensurePlayer(client, `${config.rconHost}:${config.rconPort}`);
 
     const outDir = path.resolve(values.out);
     const results: ScenarioResult[] = [];

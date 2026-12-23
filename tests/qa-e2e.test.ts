@@ -87,6 +87,16 @@ describe.skipIf(!chromePath)("loot chest scenario on a simulated game", { timeou
     expect(result.steps.at(-2)?.phase).toBe("cleanup");
   });
 
+  it("goes on after an optional step fails, and says that it was skipped", async () => {
+    const { run } = await setup();
+    const step = { name: "maybe", tool: "nui_click", args: { label: "Not there" } };
+    const { setup: before } = JSON.parse(example);
+    const result = await run({ setup: [{ ...step, optional: true }, ...before] });
+    expect(failures(result)).toEqual([]);
+    expect(result.steps.find(({ name }) => name === "maybe")?.detail).toMatch(/^skipped: /);
+    expect(failures(await run({ setup: [step] }))).toHaveLength(1);
+  });
+
   it("fails on a script error printed during the run, not on older ones", async () => {
     const { run, serverLogFile } = await setup();
     const press = keyboard.press;

@@ -14,6 +14,8 @@ const stepSchema = z.strictObject({
   expect: z.unknown().optional(),
   /** Repeat the call until it passes, for at most this long. Only for calls that are safe to repeat. */
   withinMs: z.number().int().positive().max(300_000).optional(),
+  /** Go on when it fails: for a menu that is open only sometimes. */
+  optional: z.boolean().default(false),
 });
 
 export const scenarioSchema = z.strictObject({

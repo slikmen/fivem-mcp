@@ -205,7 +205,11 @@ export async function runScenario(
 
   const runPhase = async (phase: "setup" | "steps"): Promise<boolean> => {
     for (const step of scenario[phase]) {
-      if (!(await runStep(phase, step))) return false;
+      if (await runStep(phase, step)) continue;
+      const last = results.at(-1);
+      if (!step.optional || !last) return false;
+      last.ok = true;
+      last.detail = `skipped: ${last.detail}`;
     }
     return true;
   };

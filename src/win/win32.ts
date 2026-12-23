@@ -224,7 +224,12 @@ export function focusWindow(hwnd: bigint): boolean {
   a.AttachThreadInput(fgThread, selfThread, true);
   const ok = a.SetForegroundWindow(hwnd);
   a.AttachThreadInput(fgThread, selfThread, false);
-  if (!ok) a.SwitchToThisWindow(hwnd, true);
+  if (!ok) {
+    // Windows only lets the process that sent the last input take the foreground.
+    sendInputs(buildKeyPress("alt"));
+    sendInputs(buildKeyRelease("alt"));
+    if (!a.SetForegroundWindow(hwnd)) a.SwitchToThisWindow(hwnd, true);
+  }
   return ok || asHwnd(a.GetForegroundWindow()) === hwnd;
 }
 

@@ -8,6 +8,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { DEFAULTS } from "../defaults.js";
 import { forceQuitFiveM, launchFiveM } from "../launcher.js";
+import { sleep } from "../util.js";
 import { type CropRect, encodePngAsync, renderFrame } from "../win/png.js";
 import {
   captureWindow,
@@ -68,7 +69,7 @@ export function registerWindowTools(server: McpServer, { config, hub }: ToolCont
   /** The window that had focus before we stole it, for restore_focus. */
   let savedForeground: bigint | null = null;
 
-  const ensureGameFocused = (): GameWindow => {
+  const ensureGameFocused = async (): Promise<GameWindow> => {
     const game = findGameWindow();
     if (!game) {
       throw new Error(
@@ -78,7 +79,12 @@ export function registerWindowTools(server: McpServer, { config, hub }: ToolCont
     const fg = foregroundHwnd();
     if (fg !== game.hwnd) {
       if (savedForeground === null && fg) savedForeground = fg;
-      if (!focusWindow(game.hwnd)) {
+      // Windows switches a moment after the call, and refuses it now and then.
+      const deadline = Date.now() + DEFAULTS.focusTimeoutMs;
+      while (!focusWindow(game.hwnd)) {
+        await sleep(DEFAULTS.focusRetryMs);
+        if (foregroundHwnd() === game.hwnd) break;
+        if (Date.now() < deadline) continue;
         throw new Error("could not bring the game window to the foreground (Alt-Tab lock?)");
       }
     }
@@ -91,7 +97,9 @@ export function registerWindowTools(server: McpServer, { config, hub }: ToolCont
     spec: ToolSpec<S>,
     handler: (args: ArgsOf<S>, game: GameWindow, extra: ToolExtra) => Promise<CallToolResult>,
   ): void =>
-    defineTool(server, name, spec, (args, extra) => handler(args, ensureGameFocused(), extra));
+    defineTool(server, name, spec, async (args, extra) =>
+      handler(args, await ensureGameFocused(), extra),
+    );
 
   defineTool(
     server,
@@ -197,7 +205,7 @@ export function registerWindowTools(server: McpServer, { config, hub }: ToolCont
       annotations: ACTS_SAFELY,
     },
     async () => {
-      const game = ensureGameFocused();
+      const game = await ensureGameFocused();
       return plain(`focused '${game.title}' (pid ${game.pid})`);
     },
   );

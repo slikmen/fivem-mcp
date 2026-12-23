@@ -43,6 +43,9 @@ export const DEFAULTS = {
 
   /** UDP round-trip budgets. */
   rconTimeoutMs: 5_000,
+  /** How long to keep asking Windows for the foreground. */
+  focusTimeoutMs: 3_000,
+  focusRetryMs: 150,
   /** No answer after this: ask whether the command was lost on the way. */
   rconProbeMs: 400,
   oobTimeoutMs: 3_000,
